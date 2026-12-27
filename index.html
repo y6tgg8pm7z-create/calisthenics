@@ -391,21 +391,27 @@ function vMore(){
   const c=cfg();
   return'<div class="top"><h1>Opzioni</h1></div><div class="stack">'+accountCard()+'<div class="card stack"><h3>Timer</h3><button data-a="sound" aria-pressed="'+c.sound+'">Suono: '+(c.sound?'attivo':'spento')+'</button>'+stepper('prep',c.prep,1,'data-c="prep"','Preparazione prima delle tenute s')+'<p class="sub">Il suono potrebbe non sentirsi se è attiva la modalità silenziosa.</p></div>'+
   '<div class="card stack"><h3>Backup</h3><p class="sub">Copia il testo e conservalo nelle Note. Per ripristinare, incollalo qui e tocca Importa: le schede vengono aggiunte a quelle esistenti.</p><textarea id="bk" aria-label="Testo del backup"></textarea><div class="row"><button class="grow" data-a="export">Copia le schede</button><button class="grow" data-a="import">Importa</button></div><p class="sub" id="bkmsg" role="status"></p></div>'+
-  '<div class="card stack"><h3>Prova notifiche</h3><p class="sub">Tasto provvisorio per controllare che il telefono le riceva.</p><button class="pri" data-a="notify">Mandami una notifica</button><p class="sub" id="ntmsg" role="status">'+esc(notifyMsg)+'</p></div>'+
+  '<div class="card stack"><h3>Prova notifiche</h3><p class="sub">Tasto provvisorio: la notifica arriva dal server dopo 10 secondi, anche ad app chiusa.</p><button class="pri" data-a="notify">Mandami una notifica</button><p class="sub" id="ntmsg" role="status">'+esc(notifyMsg)+'</p></div>'+
   '</div>';
 }
 
 /* ---------- notifiche ---------- */
 let notifyMsg='';
+const PUSH_URL='https://notifiche.5nhf6pvn82.workers.dev/';
+const PUSH_KEY='BKB1jHE0-IXA0N4EcsdYZKdAjbQH83AvlSbnk0yEidetctQ5fAWu7z7ONPBOCrRWlTnHrpAtgaY4r7U3S_x04RE';
 async function testNotify(){
   const m=t=>{notifyMsg=t;const e=$('#ntmsg');if(e)e.textContent=t};
-  if(!('Notification' in window)||!('serviceWorker' in navigator))return m('Qui le notifiche non sono disponibili. Su iPhone serve iOS 16.4 o successivo e l\'app aperta dall\'icona sulla schermata Home.');
+  if(!('Notification' in window)||!('serviceWorker' in navigator)||!('PushManager' in window))return m('Qui le notifiche non sono disponibili. Su iPhone serve iOS 16.4 o successivo e l\'app aperta dall\'icona sulla schermata Home.');
   try{
     const ok=await Notification.requestPermission();
     if(ok!=='granted')return m('Permesso non concesso. Puoi attivarlo in Impostazioni, Notifiche, Calisthenics.');
+    m('Contatto il server…');
     const reg=await navigator.serviceWorker.ready;
-    await reg.showNotification('Calisthenics',{body:'Le notifiche funzionano. È ora di allenarsi!',icon:'icon.png',tag:'prova'});
-    m('Notifica inviata.');
+    const key=Uint8Array.from(atob(PUSH_KEY.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));
+    const sub=await reg.pushManager.getSubscription()||await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:key});
+    const r=await fetch(PUSH_URL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({subscription:sub})});
+    if(!r.ok)return m('Il server ha risposto: '+await r.text());
+    m('Richiesta inviata. Chiudi ora l\'app: la notifica arriva tra circa 10 secondi.');
   }catch(e){m('Invio non riuscito: '+e.message)}
 }
 
