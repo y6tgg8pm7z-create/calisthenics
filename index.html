@@ -391,7 +391,22 @@ function vMore(){
   const c=cfg();
   return'<div class="top"><h1>Opzioni</h1></div><div class="stack">'+accountCard()+'<div class="card stack"><h3>Timer</h3><button data-a="sound" aria-pressed="'+c.sound+'">Suono: '+(c.sound?'attivo':'spento')+'</button>'+stepper('prep',c.prep,1,'data-c="prep"','Preparazione prima delle tenute s')+'<p class="sub">Il suono potrebbe non sentirsi se è attiva la modalità silenziosa.</p></div>'+
   '<div class="card stack"><h3>Backup</h3><p class="sub">Copia il testo e conservalo nelle Note. Per ripristinare, incollalo qui e tocca Importa: le schede vengono aggiunte a quelle esistenti.</p><textarea id="bk" aria-label="Testo del backup"></textarea><div class="row"><button class="grow" data-a="export">Copia le schede</button><button class="grow" data-a="import">Importa</button></div><p class="sub" id="bkmsg" role="status"></p></div>'+
+  '<div class="card stack"><h3>Prova notifiche</h3><p class="sub">Tasto provvisorio per controllare che il telefono le riceva.</p><button class="pri" data-a="notify">Mandami una notifica</button><p class="sub" id="ntmsg" role="status">'+esc(notifyMsg)+'</p></div>'+
   '</div>';
+}
+
+/* ---------- notifiche ---------- */
+let notifyMsg='';
+async function testNotify(){
+  const m=t=>{notifyMsg=t;const e=$('#ntmsg');if(e)e.textContent=t};
+  if(!('Notification' in window)||!('serviceWorker' in navigator))return m('Qui le notifiche non sono disponibili. Su iPhone serve iOS 16.4 o successivo e l\'app aperta dall\'icona sulla schermata Home.');
+  try{
+    const ok=await Notification.requestPermission();
+    if(ok!=='granted')return m('Permesso non concesso. Puoi attivarlo in Impostazioni, Notifiche, Calisthenics.');
+    const reg=await navigator.serviceWorker.ready;
+    await reg.showNotification('Calisthenics',{body:'Le notifiche funzionano. È ora di allenarsi!',icon:'icon.png',tag:'prova'});
+    m('Notifica inviata.');
+  }catch(e){m('Invio non riuscito: '+e.message)}
 }
 
 function ask(text,yes,fn){
@@ -511,6 +526,7 @@ document.addEventListener('click',ev=>{
   else if(a==='dellog')ask('Eliminare questo allenamento dallo storico?','Elimina',()=>{put('log',id,null);render()});
   else if(a==='prog'){const e=data.log[id].ex[i];progress(e.name,e.mode)}
   else if(a==='period'){period=+b.dataset.n;render()}
+  else if(a==='notify')testNotify();
   else if(a==='sound'){const c=cfg();c.sound=!c.sound;put('cfg','cfg',c);render()}
   else if(a==='export'){const t=JSON.stringify({schede:plans()});$('#bk').value=t;$('#bk').select();const m=x=>$('#bkmsg').textContent=x;try{navigator.clipboard.writeText(t).then(()=>m('Copiato. Incollalo nelle Note.'),()=>m('Seleziona il testo e copialo.'))}catch(e){m('Seleziona il testo e copialo.')}}
   else if(a==='import'){try{const l=JSON.parse($('#bk').value).schede;if(!l.length)throw 0;l.slice(0,50).forEach((x,k)=>{const n=normPlan(x);n.order=Date.now()+k;put('plan',n.id,n)});$('#bkmsg').textContent='Schede importate: '+Math.min(50,l.length)}catch(e){$('#bkmsg').textContent='Testo non valido. Incolla il backup completo, dalla prima all\'ultima parentesi.'}}
