@@ -203,13 +203,13 @@ async function flush(){
   busy=false;
   if(Object.keys(dirty).length){clearTimeout(timer);timer=setTimeout(flush,1500)}
 }
-function setSync(t){if(!navigator.onLine)t='Offline: le modifiche sono salvate sul telefono.';syncMsg=t;const e=$('#sync');if(e)e.textContent=t;netPill()}
+function setSync(t){if(!navigator.onLine)t='Offline: le modifiche sono salvate sul dispositivo.';syncMsg=t;const e=$('#sync');if(e)e.textContent=t;netPill()}
 let wasOff=false,pillT=0;
 function netPill(){
   const e=$('#net');if(!e)return;
   const n=Object.keys(dirty).length,q=n===1?'1 modifica':n+' modifiche';
   let t='';
-  if(!navigator.onLine){t='Offline · '+(n?q+' in attesa':'salvato sul telefono');wasOff=true}
+  if(!navigator.onLine){t='Offline · '+(n?q+' in attesa':'salvato sul dispositivo');wasOff=true}
   else if(db&&n&&wasOff)t='↻ Sincronizzo '+q;
   else if(db&&wasOff){t='✓ Sincronizzato';wasOff=false;clearTimeout(pillT);pillT=setTimeout(()=>{pillT=0;netPill()},2500)}
   else if(pillT)return;
@@ -229,11 +229,11 @@ function apply(kind,snap,filter){
 const FB={apiKey:"AIzaSyC3xsWTslD2SNIgo_Hs-GyX3fNKFtHJ8Vw",authDomain:"database-personale.firebaseapp.com",projectId:"database-personale",storageBucket:"database-personale.firebasestorage.app",messagingSenderId:"482949281668",appId:"1:482949281668:web:4c8c721cb43c4692d74fd1"};
 let auth=null,user=null,unsub=[];
 function connect(){
-  if(!window.firebase)return setSync('Sincronizzazione non disponibile (sei offline?). I dati restano su questo iPhone.');
+  if(!window.firebase)return setSync('Sincronizzazione non disponibile (sei offline?). I dati restano su questo dispositivo.');
   firebase.initializeApp(FB);auth=firebase.auth();
   auth.onAuthStateChanged(u=>{
     unsub.forEach(f=>f());unsub=[];user=u;
-    if(!u){db=null;me=null;setSync('Non hai fatto l\'accesso: i dati sono solo su questo iPhone.');render();return}
+    if(!u){db=null;me=null;setSync('Non hai fatto l\'accesso: i dati sono solo su questo dispositivo.');render();return}
     me=u.uid;db=firebase.firestore();setSync('Sincronizzo…');
     const fail=e=>setSync('Lettura online non riuscita ('+e.code+'). Controlla database e regole in Firebase.');
     unsub.push(db.collection('data/users/'+me).onSnapshot(s=>{apply('plan',s,i=>i.startsWith('plan_'));apply('cfg',s,i=>i==='cfg');setSync(s.metadata.fromCache?'Sincronizzo…':'Sincronizzato');flush()},fail));
@@ -389,7 +389,7 @@ function vTotals(){
 }
 function vMore(){
   const c=cfg();
-  return'<div class="top"><h1>Altro</h1></div><div class="stack">'+accountCard()+'<div class="card stack"><h3>Timer</h3><button data-a="sound" aria-pressed="'+c.sound+'">Suono: '+(c.sound?'attivo':'spento')+'</button>'+stepper('prep',c.prep,1,'data-c="prep"','Preparazione prima delle tenute s')+'<p class="sub">Su iPhone il suono non si sente se è attiva la modalità silenziosa.</p></div>'+
+  return'<div class="top"><h1>Altro</h1></div><div class="stack">'+accountCard()+'<div class="card stack"><h3>Timer</h3><button data-a="sound" aria-pressed="'+c.sound+'">Suono: '+(c.sound?'attivo':'spento')+'</button>'+stepper('prep',c.prep,1,'data-c="prep"','Preparazione prima delle tenute s')+'<p class="sub">Il suono potrebbe non sentirsi se è attiva la modalità silenziosa.</p></div>'+
   '<div class="card stack"><h3>Backup</h3><p class="sub">Copia il testo e conservalo nelle Note. Per ripristinare, incollalo qui e tocca Importa: le schede vengono aggiunte a quelle esistenti.</p><textarea id="bk" aria-label="Testo del backup"></textarea><div class="row"><button class="grow" data-a="export">Copia le schede</button><button class="grow" data-a="import">Importa</button></div><p class="sub" id="bkmsg" role="status"></p></div>'+
   '</div>';
 }
@@ -515,7 +515,7 @@ document.addEventListener('click',ev=>{
   else if(a==='export'){const t=JSON.stringify({schede:plans()});$('#bk').value=t;$('#bk').select();const m=x=>$('#bkmsg').textContent=x;try{navigator.clipboard.writeText(t).then(()=>m('Copiato. Incollalo nelle Note.'),()=>m('Seleziona il testo e copialo.'))}catch(e){m('Seleziona il testo e copialo.')}}
   else if(a==='import'){try{const l=JSON.parse($('#bk').value).schede;if(!l.length)throw 0;l.slice(0,50).forEach((x,k)=>{const n=normPlan(x);n.order=Date.now()+k;put('plan',n.id,n)});$('#bkmsg').textContent='Schede importate: '+Math.min(50,l.length)}catch(e){$('#bkmsg').textContent='Testo non valido. Incolla il backup completo, dalla prima all\'ultima parentesi.'}}
   else if(a==='login'){const m=t=>{const e=$('#authmsg');if(e)e.textContent=t};if(!auth)return m('Sei offline. Chiudi e riapri l\'app con la connessione.');m('Accesso…');auth.signInWithEmailAndPassword($('#em').value.trim(),$('#pw').value).catch(e=>m(AUTHERR[e.code]||'Accesso non riuscito ('+e.code+').'))}
-  else if(a==='logout'){const left=Object.keys(dirty).length;ask(left?'Ci sono modifiche non ancora sincronizzate: uscendo le perdi. Uscire?':'Uscire? I dati restano online e vengono tolti da questo iPhone.','Esci',()=>{unsub.forEach(f=>f());unsub=[];data={plan:{},log:{},cfg:{}};dirty={};persist();auth.signOut()})}
+  else if(a==='logout'){const left=Object.keys(dirty).length;ask(left?'Ci sono modifiche non ancora sincronizzate: uscendo le perdi. Uscire?':'Uscire? I dati restano online e vengono tolti da questo dispositivo.','Esci',()=>{unsub.forEach(f=>f());unsub=[];data={plan:{},log:{},cfg:{}};dirty={};persist();auth.signOut()})}
   else if(a==='exit')hide();
   else if(a==='end')ask('Terminare ora? Le serie completate si possono salvare.','Termina',()=>{S.phase='end';S.until=0;S.endAt=S.endAt||Date.now();saveS();draw()});
   else if(a==='done'){entry=num($('#got').value,0);audio();record(entry)}
