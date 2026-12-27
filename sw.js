@@ -1,4 +1,16 @@
-const C='cali-3';
-self.addEventListener('install',e=>{e.waitUntil(caches.open(C).then(c=>c.addAll(['./','index.html','icon.png','manifest.json','https://www.gstatic.com/firebasejs/13.5.1/firebase-app-compat.js','https://www.gstatic.com/firebasejs/13.5.1/firebase-auth-compat.js','https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore-compat.js'])));self.skipWaiting()});
-self.addEventListener('activate',e=>e.waitUntil(self.clients.claim()));
-self.addEventListener('fetch',e=>{const h=new URL(e.request.url);if(e.request.method!=='GET'||(h.origin!==location.origin&&h.host!=='www.gstatic.com'))return;e.respondWith(fetch(e.request).then(r=>{if(r.ok){const k=r.clone();caches.open(C).then(c=>c.put(e.request,k))}return r}).catch(()=>caches.match(e.request)))});
+const C='cali-5';
+const CORE=["./", "index.html", "icon.png", "manifest.json", "https://www.gstatic.com/firebasejs/13.5.1/firebase-app-compat.js", "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth-compat.js", "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore-compat.js", "https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700;800&display=swap"];
+const HOSTS=['www.gstatic.com','fonts.googleapis.com','fonts.gstatic.com'];
+self.addEventListener('install',e=>{e.waitUntil(caches.open(C).then(c=>Promise.all(CORE.map(u=>{const p=c.add(new Request(u,{cache:'reload'}));return u.includes('fonts.')?p.catch(()=>{}):p}))));self.skipWaiting()});
+self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(n=>n.startsWith('cali-')&&n!==C).map(n=>caches.delete(n)))).then(()=>self.clients.claim())));
+self.addEventListener('fetch',e=>{
+  const u=new URL(e.request.url),own=u.origin===location.origin;
+  if(e.request.method!=='GET'||(!own&&!HOSTS.includes(u.host)))return;
+  e.respondWith(caches.open(C).then(async c=>{
+    const hit=await c.match(e.request,{ignoreSearch:own,ignoreVary:true});
+    const net=()=>fetch(e.request,own?{cache:'no-cache'}:{}).then(r=>{if(r.ok)c.put(e.request,r.clone());return r});
+    if(!hit)return net();
+    if(own)e.waitUntil(net().catch(()=>{}));
+    return hit;
+  }));
+});

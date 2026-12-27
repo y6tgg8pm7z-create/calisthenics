@@ -11,7 +11,7 @@
 <link rel="manifest" href="manifest.json">
 <title>Schede calisthenics</title>
 <meta name="claude:search" content="App per iPhone per gestire schede di allenamento calisthenics a corpo libero in casa. Si creano e modificano schede, esercizi, serie, ripetizioni, tenute e recuperi, si esegue l'allenamento con timer e si consulta lo storico.">
-<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet" crossorigin="anonymous">
 <style>
 :root{--bg:#f3f3f6;--card:#ffffff;--soft:#ececf1;--ink:#121318;--mut:#696c78;--line:#e3e3ea;--acc:#e5480f;--acc2:#ff8a3d;--accink:#fff;--rest:#0a8f8a;--bad:#c22a22;--shadow:0 10px 30px -18px #1a1c2e55;--spring:cubic-bezier(.22,1.2,.36,1);color-scheme:light}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0a0b0f;--card:#15171e;--soft:#1f222b;--ink:#f4f5f8;--mut:#959aa9;--line:#262a35;--acc:#ff6a2b;--acc2:#ffa04d;--accink:#1c0a00;--rest:#35d6cc;--bad:#ff8177;--shadow:none;color-scheme:dark}}
@@ -126,6 +126,8 @@ dialog{max-height:88%;overflow-y:auto}
 </style>
 <main id="app"><h1>Le tue schede</h1><p class="sub">Caricamento…</p></main>
 <nav id="nav"></nav>
+<style>#net{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 88px);transform:translateX(-50%);background:var(--ink);color:var(--bg);font-size:12px;font-weight:800;padding:7px 14px;border-radius:30px;white-space:nowrap;z-index:4;opacity:0;pointer-events:none;transition:opacity .3s}#net.on{opacity:.95}</style>
+<div id="net" role="status"></div>
 <style>
 #player{position:fixed;inset:0;background:radial-gradient(120% 70% at 50% 0,color-mix(in srgb,var(--acc) 20%,var(--bg)),var(--bg) 70%);z-index:5;overflow-y:auto;padding:calc(env(safe-area-inset-top) + 12px) 16px calc(env(safe-area-inset-bottom) + 20px);display:none;animation:up .45s var(--spring)}
 #player.resting{background:radial-gradient(120% 70% at 50% 0,color-mix(in srgb,var(--rest) 24%,var(--bg)),var(--bg) 70%)}
@@ -183,7 +185,7 @@ const path=(kind,id)=>'data/users/'+me+(kind==='log'?'/lists/log/':'/')+(kind===
 let timer=null,busy=false;
 function put(kind,id,obj){
   if(obj)data[kind][id]=obj;else delete data[kind][id];
-  dirty[kind+':'+id]=uid();persist();
+  dirty[kind+':'+id]=uid();persist();netPill();
   clearTimeout(timer);timer=setTimeout(flush,700);
 }
 async function flush(){
@@ -201,7 +203,18 @@ async function flush(){
   busy=false;
   if(Object.keys(dirty).length){clearTimeout(timer);timer=setTimeout(flush,1500)}
 }
-function setSync(t){syncMsg=t;const e=$('#sync');if(e)e.textContent=t}
+function setSync(t){if(!navigator.onLine)t='Offline: le modifiche sono salvate sul telefono.';syncMsg=t;const e=$('#sync');if(e)e.textContent=t;netPill()}
+let wasOff=false,pillT=0;
+function netPill(){
+  const e=$('#net');if(!e)return;
+  const n=Object.keys(dirty).length,q=n===1?'1 modifica':n+' modifiche';
+  let t='';
+  if(!navigator.onLine){t='Offline · '+(n?q+' in attesa':'salvato sul telefono');wasOff=true}
+  else if(db&&n&&wasOff)t='↻ Sincronizzo '+q;
+  else if(db&&wasOff){t='✓ Sincronizzato';wasOff=false;clearTimeout(pillT);pillT=setTimeout(()=>{pillT=0;netPill()},2500)}
+  else if(pillT)return;
+  e.textContent=t;e.classList.toggle('on',!!t);
+}
 function apply(kind,snap,filter){
   const server={};
   snap.docs.forEach(d=>{const x=d.data();if(filter(d.id))server[x.id||'cfg']=JSON.parse(JSON.stringify(x))});
@@ -536,6 +549,9 @@ document.addEventListener('change',ev=>{if(ev.target.dataset.f==='link')render()
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&$('#player').style.display==='block'){awake();update()}else flush()});
 
 render();connect();
+addEventListener('offline',()=>setSync(''));
+addEventListener('online',()=>{setSync(db?'Sincronizzo…':'Di nuovo online.');if(!auth&&window.firebase)connect();if(db){db.enableNetwork().catch(()=>{});flush()}});
+netPill();
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
 })();
