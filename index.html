@@ -296,7 +296,7 @@ function vPlans(){
   l.forEach((p,i)=>{h+='<div class="card plan" style="--c:'+esc(p.color)+'"><h2>'+esc(p.name)+'</h2>'+(p.note?'<p class="sub">'+esc(p.note)+'</p>':'')+chips([p.ex.length+' esercizi',total(p)+' serie',estimate(p)+' min'])+
     '<div class="row"><button class="go grow" data-a="start" data-id="'+p.id+'"'+(p.ex.length?'':' disabled')+'>▶ Allenati</button><button data-a="edit" data-id="'+p.id+'">Modifica</button><button data-a="dup" data-id="'+p.id+'" aria-label="Duplica">⧉</button>'+
     (l.length>1?'<button data-a="pmove" data-id="'+p.id+'" data-d="-1" aria-label="Sposta su"'+(i?'':' disabled')+'>↑</button><button data-a="pmove" data-id="'+p.id+'" data-d="1" aria-label="Sposta giù"'+(i<l.length-1?'':' disabled')+'>↓</button>':'')+'</div></div>'});
-  if(!l.length)h+='<p class="sub">Non hai ancora schede. Creane una con "+ Nuova" o parti da un esempio.</p>'+TEMPLATES.map((t,i)=>'<div class="card plan" style="--c:'+t.color+'"><h3>'+t.name+'</h3><p class="sub">Esempio: '+t.ex.map(e=>e.name).join(', ')+'</p><div class="row" style="margin-top:12px"><button class="go" data-a="tpl" data-i="'+i+'">Aggiungi</button></div></div>').join('');
+  if(!l.length)h+='<div class="card" style="text-align:center"><h3>Nessuna scheda</h3><p class="sub">Tocca "+ Nuova" per creare la prima.</p></div>';
   return h+'</div>';
 }
 function stepper(id,val,step,attrs,label){return'<div><label for="'+id+'">'+label+'</label><div class="step"><button data-a="inc" data-d="-'+step+'" aria-label="Meno">−</button><input id="'+id+'" inputmode="decimal" value="'+val+'" '+attrs+'><button data-a="inc" data-d="'+step+'" aria-label="Più">+</button></div></div>'}
