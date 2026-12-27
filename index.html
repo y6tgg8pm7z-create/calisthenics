@@ -279,7 +279,7 @@ function render(){
   if(view.tab==='edit'&&!data.plan[view.id])view={tab:'plans'};
   app.innerHTML=({plans:vPlans,edit:vEdit,log:vLog,more:vMore,totals:vTotals}[view.tab]||vPlans)()+'<p id="sync">'+esc(syncMsg)+'</p>';
   const cur=view.tab==='edit'?'plans':view.tab==='totals'?'log':view.tab;
-  $('#nav').innerHTML=[['plans','Schede'],['log','Storico'],['more','Altro']].map(t=>'<button data-a="tab" data-t="'+t[0]+'"'+(cur===t[0]?' aria-current="page"':'')+'><svg viewBox="0 0 24 24" aria-hidden="true">'+ICONS[t[0]]+'</svg>'+t[1]+'</button>').join('');
+  $('#nav').innerHTML=[['plans','Schede'],['log','Storico'],['more','Opzioni']].map(t=>'<button data-a="tab" data-t="'+t[0]+'"'+(cur===t[0]?' aria-current="page"':'')+'><svg viewBox="0 0 24 24" aria-hidden="true">'+ICONS[t[0]]+'</svg>'+t[1]+'</button>').join('');
 }
 function week(){
   const now=new Date(),mon=new Date(now.getFullYear(),now.getMonth(),now.getDate()-(now.getDay()+6)%7),done=logs().map(x=>new Date(x.date).toDateString());
@@ -389,7 +389,7 @@ function vTotals(){
 }
 function vMore(){
   const c=cfg();
-  return'<div class="top"><h1>Altro</h1></div><div class="stack">'+accountCard()+'<div class="card stack"><h3>Timer</h3><button data-a="sound" aria-pressed="'+c.sound+'">Suono: '+(c.sound?'attivo':'spento')+'</button>'+stepper('prep',c.prep,1,'data-c="prep"','Preparazione prima delle tenute s')+'<p class="sub">Il suono potrebbe non sentirsi se è attiva la modalità silenziosa.</p></div>'+
+  return'<div class="top"><h1>Opzioni</h1></div><div class="stack">'+accountCard()+'<div class="card stack"><h3>Timer</h3><button data-a="sound" aria-pressed="'+c.sound+'">Suono: '+(c.sound?'attivo':'spento')+'</button>'+stepper('prep',c.prep,1,'data-c="prep"','Preparazione prima delle tenute s')+'<p class="sub">Il suono potrebbe non sentirsi se è attiva la modalità silenziosa.</p></div>'+
   '<div class="card stack"><h3>Backup</h3><p class="sub">Copia il testo e conservalo nelle Note. Per ripristinare, incollalo qui e tocca Importa: le schede vengono aggiunte a quelle esistenti.</p><textarea id="bk" aria-label="Testo del backup"></textarea><div class="row"><button class="grow" data-a="export">Copia le schede</button><button class="grow" data-a="import">Importa</button></div><p class="sub" id="bkmsg" role="status"></p></div>'+
   '</div>';
 }
