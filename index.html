@@ -126,28 +126,20 @@ input[type=time]{-webkit-appearance:none;appearance:none;display:block;width:100
 input[type=time]::-webkit-date-and-time-value{text-align:center;min-height:1.45em;margin:0}
 .cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;text-align:center;margin-top:10px}
 .cal>span{font-size:11px;font-weight:700;color:var(--mut)}
-.cal button{min-height:52px;padding:0;background:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;border-radius:16px;transition:background .2s}
-.cal button b{display:grid;place-items:center;width:34px;height:34px;border-radius:50%;font-size:14px;font-variant-numeric:tabular-nums}
+.cal button{min-height:48px;padding:0;background:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;border-radius:14px}
+.cal button b{display:grid;place-items:center;width:32px;height:32px;border-radius:50%;font-size:14px;font-variant-numeric:tabular-nums}
 .cal button.done b{background:linear-gradient(135deg,var(--acc),var(--acc2));color:var(--accink)}
 .cal button.today b{outline:2px solid var(--ink);outline-offset:1px}
 .cal button[aria-pressed=true]{background:var(--soft)}
-.cal em{display:flex;gap:2px;height:6px;justify-content:center}
+.cal em{display:flex;gap:2px;height:6px}
 .cal i{width:6px;height:6px;border-radius:50%;background:var(--c)}
-.rx{min-height:36px;padding:5px 12px;font-size:13px;display:inline-flex;align-items:center;gap:7px;border-radius:20px;background:var(--soft)}
+.rx{min-height:40px;padding:5px 6px 5px 14px;font-size:14px;display:inline-flex;align-items:center;gap:8px;border-radius:30px;background:color-mix(in srgb,var(--c) 14%,var(--card));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--c) 35%,transparent)}
 .rx .dot{width:9px;height:9px}
+.rx .x{display:grid;place-items:center;width:26px;height:26px;flex:none;border-radius:50%;background:color-mix(in srgb,var(--ink) 9%,transparent)}
+.rx svg{width:11px;height:11px;fill:none;stroke:var(--mut);stroke-width:2;stroke-linecap:round}
 .dot{width:12px;height:12px;border-radius:50%;background:var(--c);flex:none}
-.rday{display:grid;grid-template-columns:88px minmax(0,1fr);align-items:start;gap:10px;border-top:1px solid var(--line);padding:14px 0 4px}
-.rday:first-of-type{border-top:0;padding-top:4px}
-.rday label{margin:6px 0 0;font-size:14px;font-weight:700;color:var(--ink)}
-.plan-row{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:18px;background:var(--soft);margin-top:8px}
-.plan-row .dot{width:14px;height:14px;box-shadow:0 0 0 3px color-mix(in srgb,var(--c) 25%,transparent)}
-.plan-row .grow strong{display:block;font-size:15px}
-.plan-row .tag{display:inline-block;font-size:11px;font-weight:700;color:var(--mut);background:var(--card);padding:2px 8px;border-radius:20px;margin-top:3px}
-.plan-row .tag.extra{color:var(--acc);background:color-mix(in srgb,var(--acc) 12%,var(--card))}
-.add-day{margin-top:12px}
-.add-day select{border-radius:16px;font-weight:700;color:var(--acc);background:color-mix(in srgb,var(--acc) 8%,var(--soft));border:2px dashed color-mix(in srgb,var(--acc) 35%,transparent)}
-.routine-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:4px}
-.routine-head p{margin-top:4px}
+.rday{display:grid;grid-template-columns:96px minmax(0,1fr);align-items:start;gap:10px;border-top:1px solid var(--line);padding-top:12px}
+.rday label{margin:12px 0 0;font-size:14px;color:var(--ink)}
 #sync{font-size:12px;color:var(--mut);margin-top:20px;text-align:center}
 </style>
 <main id="app"><h1>Le tue schede</h1><p class="sub">Caricamento…</p></main>
@@ -199,7 +191,7 @@ const num=(v,d,max)=>{v=parseFloat(String(v).replace(',','.'));return isFinite(v
 const str=(v,n)=>String(v==null?'':v).slice(0,n||200);
 const mmss=s=>Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0');
 const LS='cali.v1';
-const BUILD='1.0005'; // +1 a ogni modifica
+const BUILD='1.0004'; // +1 a ogni modifica
 function lget(k,d){try{const v=JSON.parse(localStorage.getItem(LS+k));return v==null?d:v}catch(e){return d}}
 function lset(k,v){try{localStorage.setItem(LS+k,JSON.stringify(v))}catch(e){}}
 
@@ -446,20 +438,19 @@ function vCal(){
     const d=new Date(y,m,n),k=d.toDateString(),names=(done[k]||[]).map(x=>x.name),p=d>=today?planned(d).filter(x=>!names.includes(x.name)):[];
     h+='<button data-a="calday" data-k="'+k+'" class="'+(done[k]?'done':'')+(+d===+today?' today':'')+'" aria-pressed="'+(k===calSel)+'" aria-label="'+day(d,{day:'numeric',month:'long'})+(done[k]?', allenamento fatto':'')+(p.length?', in programma '+esc(p.map(x=>x.name).join(', ')):'')+'"><b>'+n+'</b><em>'+p.slice(0,4).map(x=>'<i style="--c:'+esc(x.color)+'"></i>').join('')+'</em></button>';
   }
-  h+='</div><p class="sub foot">Cerchio pieno: fatto. Puntini colorati: schede in programma (anche più di una).</p></div>';
+  h+='</div><p class="sub foot">Cerchio pieno: fatto. Puntino: in programma.</p></div>';
   const sel=new Date(calSel),dl=done[calSel]||[],fut=sel>=today,pl=plans();
   h+='<div class="card stack"><h3>'+day(sel,{weekday:'long',day:'numeric',month:'long'}).replace(/^./,c=>c.toUpperCase())+'</h3>';
-  dl.forEach(x=>{h+='<div class="plan-row" style="--c:var(--acc)"><span class="dot" style="--c:var(--acc)"></span><div class="grow"><strong>✓ '+esc(x.name)+'</strong><span class="tag">Completato · '+x.min+' min · fatica '+x.rpe+'/10</span></div></div>'});
+  dl.forEach(x=>{h+='<div class="row"><strong class="grow">✓ '+esc(x.name)+'</strong><span class="sub">'+x.min+' min · fatica '+x.rpe+'/10</span></div>'});
   if(fut){
     const fixed=routineIds(wday(sel)),all=planned(sel),names=dl.map(x=>x.name);
     all.filter(p=>!names.includes(p.name)).forEach(p=>{const r=fixed.includes(p.id);
-      h+='<div class="plan-row" style="--c:'+esc(p.color)+'"><span class="dot" style="--c:'+esc(p.color)+'"></span><div class="grow"><strong>'+esc(p.name)+'</strong><span class="tag'+(r?'':' extra')+'">'+(r?'Dalla routine':'Solo questo giorno')+'</span></div>'+(r?'':'<button class="ghost danger" data-a="unplan" data-w="d:'+iso(sel)+'" data-id="'+p.id+'">Togli</button>')+(+sel===+today&&p.ex.length?'<button class="pri" data-a="start" data-id="'+p.id+'">▶</button>':'')+'</div>'});
-    if(!all.length&&!dl.length)h+='<p class="sub" style="margin-top:8px">Riposo — nessuna scheda in programma.</p>';
-    h+='<div class="add-day">'+addSelect('addday','d:'+iso(sel),all.map(p=>p.id),'Aggiungi una scheda a questo giorno')+'</div>';
-    if(all.length||dl.length)h+='<p class="sub foot">Puoi aggiungere altre schede a questo giorno oltre a quelle della routine.</p>';
+      h+='<div class="row"><span class="dot" style="--c:'+esc(p.color)+'"></span><div class="grow"><strong>'+esc(p.name)+'</strong><p class="sub">'+(r?'Dalla routine':'Solo questo giorno')+'</p></div>'+(r?'':'<button class="ghost danger" data-a="unplan" data-w="d:'+iso(sel)+'" data-id="'+p.id+'">Togli</button>')+(+sel===+today&&p.ex.length?'<button class="pri" data-a="start" data-id="'+p.id+'">▶ Allenati</button>':'')+'</div>'});
+    if(!all.length&&!dl.length)h+='<p class="sub">Riposo.</p>';
+    h+=addSelect('addday','d:'+iso(sel),all.map(p=>p.id),'Aggiungi una scheda a questo giorno');
   }else if(!dl.length)h+='<p class="sub">Nessun allenamento registrato.</p>';
   h+='</div>';
-  h+='<div class="card stack"><div class="routine-head"><div><h3>Routine settimanale</h3><p class="sub">Si ripete ogni settimana. Puoi mettere più schede nello stesso giorno.</p></div></div>'+DAYS.map((n,i)=>{const ids=routineIds(i);return'<div class="rday"><label for="rd'+i+'">'+n+'</label><div class="stack" style="gap:8px">'+(ids.length?'<div class="row" style="flex-wrap:wrap">'+ids.map(id=>'<button class="rx" data-a="unplan" data-w="r:'+i+'" data-id="'+id+'" aria-label="Togli '+esc(data.plan[id].name)+' da '+n+'"><span class="dot" style="--c:'+esc(data.plan[id].color)+'"></span>'+esc(data.plan[id].name)+' ✕</button>').join('')+'</div>':'')+addSelect('rd'+i,'r:'+i,ids,'Aggiungi una scheda al '+n)+'</div></div>'}).join('')+(pl.length?'':'<p class="sub">Crea prima una scheda nel tab Schede.</p>')+'</div>';
+  h+='<div class="card stack"><div><h3>Routine settimanale</h3><p class="sub">Si ripete ogni settimana. Puoi mettere più schede nello stesso giorno.</p></div>'+DAYS.map((n,i)=>{const ids=routineIds(i);return'<div class="rday"><label for="rd'+i+'">'+n+'</label><div class="stack" style="gap:8px">'+(ids.length?'<div class="row">'+ids.map(id=>'<button class="rx" style="--c:'+esc(data.plan[id].color)+'" data-a="unplan" data-w="r:'+i+'" data-id="'+id+'" aria-label="Togli '+esc(data.plan[id].name)+' da '+n+'"><span class="dot"></span>'+esc(data.plan[id].name)+'<span class="x"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2 2l8 8M10 2l-8 8"/></svg></span></button>').join('')+'</div>':'')+addSelect('rd'+i,'r:'+i,ids,'Aggiungi una scheda al '+n)+'</div></div>'}).join('')+(pl.length?'':'<p class="sub">Crea prima una scheda nel tab Schede.</p>')+'</div>';
   return h+'</div>';
 }
 
@@ -673,17 +664,10 @@ document.addEventListener('change',ev=>{const w=ev.target.dataset.add;if(w&&ev.t
 document.addEventListener('change',ev=>{if(ev.target.id==='rmtime'&&ev.target.value){const r=remind();r.time=ev.target.value;lset('remind',r);syncRemind()}});
 document.addEventListener('change',ev=>{if(ev.target.dataset.f==='link')render()});
 document.addEventListener('visibilitychange',()=>{
-  /* All'apertura dell'app (dopo essere stata in background) si parte sempre da Schede, tranne se c'è un allenamento in corso o stai modificando una scheda */
+  /* riaprendo l'app dopo un minuto si riparte da Schede */
   if(document.visibilityState==='hidden')hiddenAt=Date.now();
-  else if(document.visibilityState==='visible'){
-    if($('#player').style.display==='block'){awake();update()}
-    else{
-      const d=$('#dlg');if(d.open)d.close();
-      if(view.tab!=='edit'&&hiddenAt&&Date.now()-hiddenAt>2500)go({tab:'plans'});
-      flush();
-    }
-  }
-});
+  else if(hiddenAt&&Date.now()-hiddenAt>60000&&$('#player').style.display!=='block'){const d=$('#dlg');if(d.open)d.close();go({tab:'plans'})}
+if(document.visibilityState==='visible'&&$('#player').style.display==='block'){awake();update()}else flush()});
 
 render();connect();syncRemind();
 addEventListener('offline',()=>setSync(''));
