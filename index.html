@@ -125,6 +125,20 @@ dialog{max-height:88%;overflow-y:auto}
 .meter i{display:block;height:100%;border-radius:5px;background:linear-gradient(90deg,var(--acc),var(--acc2));animation:grow .8s var(--spring)}
 @keyframes grow{from{width:0}}
 .foot{margin-top:8px;font-size:12px}
+.opt{display:flex;align-items:center;justify-content:space-between;gap:12px;font-weight:700}
+button.switch{flex:none;width:54px;height:32px;min-height:32px;padding:3px;border-radius:15px;background:var(--line);transition:background .25s}
+button.switch:active{transform:none}
+.switch i{display:block;width:26px;height:26px;border-radius:12px;background:#fff;box-shadow:0 2px 6px #0005;transition:transform .3s var(--spring)}
+button.switch[aria-checked=true]{background:linear-gradient(135deg,var(--acc),var(--acc2))}
+.switch[aria-checked=true] i{transform:translateX(22px)}
+.when{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:-4px 0 4px 20px}
+.when label{margin:0}
+.sect{background:var(--soft);border-radius:18px;padding:14px;display:flex;flex-direction:column;gap:12px}
+.sect h4{font-size:12px;font-weight:800;color:var(--mut)}
+.sect input{background:var(--card)}
+.sect .switch[aria-checked=false]{background:color-mix(in srgb,var(--ink) 16%,transparent)}
+.sect.off>:not(h4){opacity:.4}
+.when input[type=time]{width:110px}
 input[type=time]{-webkit-appearance:none;appearance:none;display:block;width:100%;min-width:0;max-width:100%;text-align:center}
 input[type=time]::-webkit-date-and-time-value{text-align:center;min-height:1.45em;margin:0}
 .cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;text-align:center;margin-top:10px}
@@ -194,7 +208,7 @@ const num=(v,d,max)=>{v=parseFloat(String(v).replace(',','.'));return isFinite(v
 const str=(v,n)=>String(v==null?'':v).slice(0,n||200);
 const mmss=s=>Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0');
 const LS='cali.v1';
-const BUILD='1.0005'; // +1 a ogni modifica
+const BUILD='1.0006'; // +1 a ogni modifica
 function lget(k,d){try{const v=JSON.parse(localStorage.getItem(LS+k));return v==null?d:v}catch(e){return d}}
 function lset(k,v){try{localStorage.setItem(LS+k,JSON.stringify(v))}catch(e){}}
 
@@ -425,7 +439,19 @@ function setPlan(where,id,add){
   const l=arr(o[k]).filter(x=>x!==id&&data.plan[x]);if(add)l.push(id);
   if(l.length)o[k]=l;else delete o[k];
   if(name==='extra'){const today=iso(new Date());for(const day in o)if(day<today)delete o[day]}
-  c[name]=o;put('cfg','cfg',c);render();
+  c[name]=o;
+  if(t==='d'&&!add){c.times=Object.assign({},c.times);delete c.times[atKey(k,id)]}
+  put('cfg','cfg',c);render();
+}
+const toggleSwitch=(id,action,on,label)=>'<div class="opt"><span id="'+id+'">'+label+'</span><button class="switch" role="switch" data-a="'+action+'" aria-checked="'+on+'" aria-labelledby="'+id+'"><i></i></button></div>';
+/* orario personale delle schede aggiunte a una sola data */
+const atKey=(date,id)=>date+'|'+id;
+const atTime=(date,id)=>(cfg().times||{})[atKey(date,id)]||'';
+function setTime(key,v){
+  const c=cfg(),o=Object.assign({},c.times),today=iso(new Date());
+  if(v)o[key]=v;else delete o[key];
+  for(const k in o)if(k.slice(0,10)<today)delete o[k];
+  c.times=o;put('cfg','cfg',c);
 }
 function addSelect(id,where,used,label){
   const l=plans().filter(p=>!used.includes(p.id));
@@ -448,7 +474,8 @@ function vCal(){
   if(fut){
     const fixed=routineIds(wday(sel)),all=planned(sel),names=dl.map(x=>x.name);
     all.filter(p=>!names.includes(p.name)).forEach(p=>{const r=fixed.includes(p.id);
-      h+='<div class="row"><span class="dot" style="--c:'+esc(p.color)+'"></span><div class="grow"><strong>'+esc(p.name)+'</strong><p class="sub">'+(r?'Dalla routine':'Solo questo giorno')+'</p></div>'+(r?'':'<button class="ghost danger" data-a="unplan" data-w="d:'+iso(sel)+'" data-id="'+p.id+'">Togli</button>')+(+sel===+today&&p.ex.length?'<button class="pri" data-a="start" data-id="'+p.id+'">▶ Allenati</button>':'')+'</div>'});
+      h+='<div class="row"><span class="dot" style="--c:'+esc(p.color)+'"></span><div class="grow"><strong>'+esc(p.name)+'</strong><p class="sub">'+(r?'Dalla routine':'Solo questo giorno')+'</p></div>'+(r?'':'<button class="ghost danger" data-a="unplan" data-w="d:'+iso(sel)+'" data-id="'+p.id+'">Togli</button>')+(+sel===+today&&p.ex.length?'<button class="pri" data-a="start" data-id="'+p.id+'">▶ Allenati</button>':'')+'</div>';
+      if(!r){const key=atKey(iso(sel),p.id);h+='<div class="when"><label for="at'+p.id+'">Avviso alle</label><input id="at'+p.id+'" type="time" data-at="'+key+'" value="'+esc(atTime(iso(sel),p.id)||remind().time)+'"></div>'+(reminding()?'':'<p class="sub foot">Attiva notifiche e promemoria in Opzioni per ricevere l\'avviso.</p>')}});
     if(!all.length&&!dl.length)h+='<p class="sub">Riposo.</p>';
     h+=addSelect('addday','d:'+iso(sel),all.map(p=>p.id),'Aggiungi una scheda a questo giorno');
   }else if(!dl.length)h+='<p class="sub">Nessun allenamento registrato.</p>';
@@ -459,7 +486,7 @@ function vCal(){
 
 function vMore(){
   const c=cfg();
-  return'<div class="top"><h1>Opzioni</h1></div><div class="stack">'+accountCard()+'<div class="card stack"><h3>Timer</h3><button data-a="sound" aria-pressed="'+c.sound+'">Suono: '+(c.sound?'attivo':'spento')+'</button>'+stepper('prep',c.prep,1,'data-c="prep"','Preparazione prima delle tenute s')+'<p class="sub">Il suono potrebbe non sentirsi se è attiva la modalità silenziosa.</p></div>'+
+  return'<div class="top"><h1>Opzioni</h1></div><div class="stack">'+accountCard()+'<div class="card stack"><h3>Timer</h3>'+toggleSwitch('lsound','sound',c.sound,'Suono')+''+stepper('prep',c.prep,1,'data-c="prep"','Preparazione prima delle tenute s')+'<p class="sub">Il suono potrebbe non sentirsi se è attiva la modalità silenziosa.</p></div>'+
   remindCard()+
   '<div class="card stack"><h3>Backup</h3><p class="sub">Copia il testo e conservalo nelle Note. Per ripristinare, incollalo qui e tocca Importa: le schede vengono aggiunte a quelle esistenti.</p><textarea id="bk" aria-label="Testo del backup"></textarea><div class="row"><button class="grow" data-a="export">Copia le schede</button><button class="grow" data-a="import">Importa</button></div><p class="sub" id="bkmsg" role="status"></p></div>'+
   '<p class="sub" style="text-align:center">Versione build: '+BUILD+'</p></div>';
@@ -469,7 +496,9 @@ function vMore(){
 const PUSH_URL='https://notifiche.5nhf6pvn82.workers.dev/';
 const PUSH_KEY='BKB1jHE0-IXA0N4EcsdYZKdAjbQH83AvlSbnk0yEidetctQ5fAWu7z7ONPBOCrRWlTnHrpAtgaY4r7U3S_x04RE';
 let remindMsg='',remindSent='',remindT=null;
-const remind=()=>Object.assign({on:false,time:'18:00'},lget('remind',{}));
+/* all = interruttore generale, on = promemoria allenamento */
+const remind=()=>{const r=Object.assign({on:false,time:'18:00'},lget('remind',{}));if(r.all==null)r.all=r.on;return r};
+const reminding=()=>{const r=remind();return r.all&&r.on};
 const rmsg=t=>{remindMsg=t;const e=$('#rmmsg');if(e)e.textContent=t};
 const canPush=()=>'Notification' in window&&'serviceWorker' in navigator&&'PushManager' in window;
 async function pushSub(){
@@ -481,30 +510,42 @@ async function pushSub(){
 function syncRemind(){clearTimeout(remindT);remindT=setTimeout(sendRemind,800)}
 async function sendRemind(){
   if(lget('remind',null)==null||!canPush()||Notification.permission!=='granted')return;
-  const r=remind(),days={},dates={},names=ids=>ids.map(id=>data.plan[id].name);
+  const r=remind(),days={},dates={},at=[],names=ids=>ids.map(id=>data.plan[id].name);
   for(let i=0;i<7;i++){const n=names(routineIds(i));if(n.length)days[i]=n}
   const today=iso(new Date()),extra=cfg().extra||{};
-  Object.keys(extra).filter(k=>k>=today).sort().slice(0,60).forEach(k=>{const n=names(extraIds(new Date(k+'T12:00')));if(n.length)dates[k]=n});
+  Object.keys(extra).filter(k=>k>=today).sort().slice(0,60).forEach(k=>{const ids=extraIds(new Date(k+'T12:00')),n=names(ids.filter(id=>!atTime(k,id)));if(n.length)dates[k]=n;
+    ids.filter(id=>atTime(k,id)).forEach(id=>at.push({date:k,time:atTime(k,id),name:data.plan[id].name}))});
   try{
-    const body=JSON.stringify({subscription:await pushSub(),on:r.on,time:r.time,tz:Intl.DateTimeFormat().resolvedOptions().timeZone,days:days,dates:dates});
+    const body=JSON.stringify({subscription:await pushSub(),on:reminding(),time:r.time,tz:Intl.DateTimeFormat().resolvedOptions().timeZone,days:days,dates:dates,at:at});
     if(body===remindSent)return;
     const res=await fetch(PUSH_URL,{method:'POST',headers:{'Content-Type':'application/json'},body:body});
     if(!res.ok)return rmsg('Il server ha risposto: '+await res.text());
     remindSent=body;
-    rmsg(!r.on?'Promemoria spento.':Object.keys(days).length||Object.keys(dates).length?'Promemoria salvato: ti avviso alle '+r.time+' nei giorni con una scheda in programma.':'Promemoria attivo. Ora aggiungi una scheda nel Calendario.');
+    rmsg(!r.all?'Notifiche spente.':!r.on?'Promemoria spento.':Object.keys(days).length||Object.keys(dates).length||at.length?'Promemoria salvato: ti avviso alle '+r.time+' nei giorni con una scheda in programma.':'Promemoria attivo. Ora aggiungi una scheda nel Calendario.');
   }catch(e){rmsg('Non riesco a contattare il server. Riprova con la connessione.')}
 }
-async function toggleRemind(){
+/* k = 'all' (notifiche) oppure 'on' (promemoria) */
+async function toggleRemind(k){
   const r=remind();
-  if(!r.on){
+  if(!r[k]){
     if(!canPush())return rmsg('Qui le notifiche non sono disponibili. Apri l\'app dall\'icona sulla schermata Home (iOS 16.4 o successivo).');
     if(await Notification.requestPermission()!=='granted')return rmsg('Permesso non concesso. Attivalo in Impostazioni, Notifiche, Calisthenics.');
   }
-  r.on=!r.on;lset('remind',r);remindSent='';rmsg('Salvo…');render();syncRemind();
+  r[k]=!r[k];lset('remind',r);remindSent='';rmsg('Salvo…');paintRemind();syncRemind();
+}
+/* aggiorna gli interruttori senza ridisegnare, così lo scorrimento si vede */
+function paintRemind(){
+  const r=remind(),a=$('[data-a=notifs]'),b=$('[data-a=remind]');
+  if(a)a.setAttribute('aria-checked',r.all);
+  if(b){b.setAttribute('aria-checked',r.on);b.disabled=!r.all;b.closest('.sect').classList.toggle('off',!r.all)}
+  const t=$('#rmtime');if(t)t.disabled=!r.all;
 }
 function remindCard(){
-  const r=remind();
-  return'<div class="card stack"><h3>Promemoria allenamento</h3><button'+(r.on?' class="pri"':'')+' data-a="remind" aria-pressed="'+r.on+'">Notifiche: '+(r.on?'attive':'spente')+'</button><div><label for="rmtime">A che ora ti avviso</label><input id="rmtime" type="time" value="'+esc(r.time)+'"></div><p class="sub">Ti avviso solo nei giorni con una scheda in programma nel Calendario.</p><p class="sub" id="rmmsg" role="status">'+esc(remindMsg)+'</p></div>';
+  const r=remind(),off=r.all?'':' disabled';
+  return'<div class="card stack"><h3>Notifiche</h3>'+
+  '<div class="sect"><h4>Notifiche generali</h4>'+toggleSwitch('lnotifs','notifs',r.all,'Notifiche')+'</div>'+
+  '<div class="sect'+(r.all?'':' off')+'"><h4>Promemoria allenamento</h4><div class="opt"><span id="lremind">Promemoria</span><button class="switch" role="switch" data-a="remind" aria-checked="'+r.on+'" aria-labelledby="lremind"'+off+'><i></i></button></div><div><label for="rmtime">A che ora ti avviso</label><input id="rmtime" type="time" value="'+esc(r.time)+'"'+off+'></div><p class="sub">Ti avviso solo nei giorni con una scheda in programma nel Calendario.</p></div>'+
+  '<p class="sub" id="rmmsg" role="status">'+esc(remindMsg)+'</p></div>';
 }
 
 function ask(text,yes,fn){
@@ -624,12 +665,13 @@ document.addEventListener('click',ev=>{
   else if(a==='dellog')ask('Eliminare questo allenamento dallo storico?','Elimina',()=>{put('log',id,null);render()});
   else if(a==='prog'){const e=data.log[id].ex[i];progress(e.name,e.mode)}
   else if(a==='period'){period=+b.dataset.n;render()}
-  else if(a==='remind')toggleRemind();
+  else if(a==='remind')toggleRemind('on');
+  else if(a==='notifs')toggleRemind('all');
   else if(a==='unplan')setPlan(b.dataset.w,id,false);
   else if(a==='calm'){calOff+=+b.dataset.d;const n=new Date(),f=new Date(n.getFullYear(),n.getMonth()+calOff,1);calSel=(calOff?f:n).toDateString();render()}
   else if(a==='calday'){calSel=b.dataset.k;render()}
   else if(a==='caltoday'){calOff=0;calSel=new Date().toDateString();render()}
-  else if(a==='sound'){const c=cfg();c.sound=!c.sound;put('cfg','cfg',c);render()}
+  else if(a==='sound'){const c=cfg();c.sound=!c.sound;put('cfg','cfg',c);b.setAttribute('aria-checked',c.sound)}
   else if(a==='export'){const t=JSON.stringify({schede:plans()});$('#bk').value=t;$('#bk').select();const m=x=>$('#bkmsg').textContent=x;try{navigator.clipboard.writeText(t).then(()=>m('Copiato. Incollalo nelle Note.'),()=>m('Seleziona il testo e copialo.'))}catch(e){m('Seleziona il testo e copialo.')}}
   else if(a==='import'){try{const l=JSON.parse($('#bk').value).schede;if(!l.length)throw 0;l.slice(0,50).forEach((x,k)=>{const n=normPlan(x);n.order=Date.now()+k;put('plan',n.id,n)});$('#bkmsg').textContent='Schede importate: '+Math.min(50,l.length)}catch(e){$('#bkmsg').textContent='Testo non valido. Incolla il backup completo, dalla prima all\'ultima parentesi.'}}
   else if(a==='login'){const m=t=>{const e=$('#authmsg');if(e)e.textContent=t};if(!auth)return m('Sei offline. Chiudi e riapri l\'app con la connessione.');m('Accesso…');auth.signInWithEmailAndPassword($('#em').value.trim(),$('#pw').value).catch(e=>m(AUTHERR[e.code]||'Accesso non riuscito ('+e.code+').'))}
@@ -664,6 +706,7 @@ document.addEventListener('input',ev=>{
 });
 document.addEventListener('toggle',ev=>{const k=ev.target.dataset&&ev.target.dataset.log;if(k)openLog[k]=ev.target.open},true);
 document.addEventListener('change',ev=>{const w=ev.target.dataset.add;if(w&&ev.target.value){const v=ev.target.value;ev.target.blur();setPlan(w,v,true)}});
+document.addEventListener('change',ev=>{const k=ev.target.dataset.at;if(k)setTime(k,ev.target.value)});
 document.addEventListener('change',ev=>{if(ev.target.id==='rmtime'&&ev.target.value){const r=remind();r.time=ev.target.value;lset('remind',r);syncRemind()}});
 document.addEventListener('change',ev=>{if(ev.target.dataset.f==='link')render()});
 document.addEventListener('visibilitychange',()=>{
