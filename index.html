@@ -208,7 +208,7 @@ const num=(v,d,max)=>{v=parseFloat(String(v).replace(',','.'));return isFinite(v
 const str=(v,n)=>String(v==null?'':v).slice(0,n||200);
 const mmss=s=>Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0');
 const LS='cali.v1';
-const BUILD='1.006.00'; // x.xxx.xx: principale . secondario
+const BUILD='1.0007'; // +1 a ogni modifica
 function lget(k,d){try{const v=JSON.parse(localStorage.getItem(LS+k));return v==null?d:v}catch(e){return d}}
 function lset(k,v){try{localStorage.setItem(LS+k,JSON.stringify(v))}catch(e){}}
 
